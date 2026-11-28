@@ -152,8 +152,9 @@ export function ReliabilityLab({ api, openTransfer }: { api: ApiClient; openTran
 export function Metrics({ api }: { api: ApiClient }) {
   const overview = useQuery<Overview>(api, '/api/ops/portal/overview', zero)
   const http = useQuery<ActuatorMetric>(api, '/actuator/metrics/http.server.requests', {name:'http.server.requests',measurements:[]})
-  const count = http.data.measurements.find(x=>x.statistic==='COUNT')?.value
-  const duration = http.data.measurements.find(x=>x.statistic==='TOTAL_TIME')?.value
+  const measurements = Array.isArray(http.data?.measurements) ? http.data.measurements : []
+  const count = measurements.find(x=>x.statistic==='COUNT')?.value
+  const duration = measurements.find(x=>x.statistic==='TOTAL_TIME')?.value
   const avg = count && duration != null ? duration / count * 1000 : null
   const d = overview.data
   if (overview.loading) return <Load/>
@@ -169,7 +170,7 @@ export function Metrics({ api }: { api: ApiClient }) {
             <strong>Collecte des métriques HTTP</strong>
             <small>Compteurs et temps de réponse mesurés sur l’instance actuelle</small>
           </div>
-          {http.loading ? <span>Chargement…</span> : http.error || http.data.measurements.length === 0 ? <Pill status="ERROR">Mesures indisponibles</Pill> : <Pill status="UP">Mesures disponibles</Pill>}
+          {http.loading ? <span>Chargement…</span> : http.error || measurements.length === 0 ? <Pill status="ERROR">Mesures indisponibles</Pill> : <Pill status="UP">Mesures disponibles</Pill>}
         </div>
         <div className="metrics-info">
           <p>Les métriques proviennent de l’instance backend actuelle. Aucun historique ni p95 n’est calculé ici.</p>
@@ -180,9 +181,9 @@ export function Metrics({ api }: { api: ApiClient }) {
           <summary style={{ cursor: 'pointer', fontWeight: 600 }}>Détails techniques · Micrometer / Actuator</summary>
           <div className="metrics-info" style={{ marginTop: '0.75rem' }}>
             <div><span>Endpoint Actuator</span><strong>/actuator/metrics/http.server.requests</strong></div>
-            <div><span>Nom technique</span><strong>{http.data.name}</strong></div>
-            <div><span>Unité native</span><strong>{http.data.baseUnit === 'seconds' ? 'secondes' : http.data.baseUnit || '—'}</strong></div>
-            <div><span>Mesures retournées</span><strong>{http.data.measurements.length}</strong></div>
+            <div><span>Nom technique</span><strong>{http.data?.name ?? '-'}</strong></div>
+            <div><span>Unité native</span><strong>{http.data?.baseUnit === 'seconds' ? 'secondes' : http.data?.baseUnit || '—'}</strong></div>
+            <div><span>Mesures retournées</span><strong>{measurements.length}</strong></div>
           </div>
         </details>
       </Panel></div>

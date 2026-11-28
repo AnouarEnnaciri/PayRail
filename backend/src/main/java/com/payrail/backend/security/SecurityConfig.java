@@ -1,10 +1,10 @@
-
 package com.payrail.backend.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -20,8 +20,7 @@ public class SecurityConfig {
             Environment environment
     ) throws Exception {
 
-        boolean publicDemo =
-                environment.acceptsProfiles(Profiles.of("public-demo"));
+        boolean publicDemo = environment.acceptsProfiles(Profiles.of("public-demo"));
 
         http
                 .csrf(csrf -> csrf.ignoringRequestMatchers(
@@ -29,41 +28,32 @@ public class SecurityConfig {
                 ))
                 .authorizeHttpRequests(auth -> {
 
-                    // Public health endpoints.
                     auth.requestMatchers(
                             "/actuator/health",
                             "/actuator/info"
                     ).permitAll();
 
-                    // Settlement callbacks use HMAC authentication.
+                    // Callback authentication is handled separately by HMAC.
                     auth.requestMatchers(
                             "/api/settlement/callbacks"
                     ).permitAll();
 
-                    // OPS endpoints require the OPS role.
-                    // Includes funding, reconciliation and monitoring.
+                    // OPS functionality includes funding and reconciliation.
+                    auth.requestMatchers("/api/ops/**").hasRole("OPS");
+
+                    // Limit public-demo metrics to this single read-only metric.
                     auth.requestMatchers(
-                            "/api/ops/**"
+                            HttpMethod.GET,
+                            "/actuator/metrics/http.server.requests"
                     ).hasRole("OPS");
 
                     if (publicDemo) {
-                        // Disable internal diagnostics in public demo.
-                        auth.requestMatchers(
-                                "/actuator/**"
-                        ).denyAll();
+                        auth.requestMatchers("/actuator/**").denyAll();
                     } else {
-                        // Diagnostics available to OPS outside public demo.
-                        auth.requestMatchers(
-                                "/actuator/**"
-                        ).hasRole("OPS");
+                        auth.requestMatchers("/actuator/**").hasRole("OPS");
                     }
 
-                    // Clients can access only client endpoints.
-                    auth.requestMatchers(
-                            "/api/client/**"
-                    ).hasRole("CLIENT");
-
-                    // All other endpoints require authentication.
+                    auth.requestMatchers("/api/client/**").hasRole("CLIENT");
                     auth.anyRequest().authenticated();
                 })
                 .httpBasic(Customizer.withDefaults());
