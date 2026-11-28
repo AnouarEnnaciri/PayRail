@@ -19,6 +19,8 @@ jobs:
             context: ./backend
           - image: simulator
             context: ./settlement-simulator
+          - image: frontend
+            context: ./frontend
 
     steps:
       - name: Checkout repository
