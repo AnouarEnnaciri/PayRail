@@ -6,6 +6,12 @@ It uses **fictional money** and demo accounts. It isn't connected to a real bank
 
 ![PayRail client dashboard](public-demo/images/client-dashboard.png)
 
+
+
+https://github.com/user-attachments/assets/cb29a9f8-7bfa-4f4d-b4d2-3c2fbcc650e3
+
+
+
 [Azure demo video (GitHub Release)](https://github.com/AnouarEnnaciri/PayRail/releases/tag/v1.0-demo) · [Architecture guide](https://anouarennaciri.github.io/PayRail/) · [CI checks](https://github.com/AnouarEnnaciri/PayRail/actions/workflows/ci.yml) · [Docker image builds](https://github.com/AnouarEnnaciri/PayRail/actions/workflows/publish-images.yml)
 
 ## What you can do
