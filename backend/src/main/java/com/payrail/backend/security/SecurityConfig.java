@@ -29,38 +29,41 @@ public class SecurityConfig {
                 ))
                 .authorizeHttpRequests(auth -> {
 
+                    // Public health endpoints.
                     auth.requestMatchers(
                             "/actuator/health",
                             "/actuator/info"
                     ).permitAll();
 
-                    // Callback authentication is handled separately by HMAC.
+                    // Settlement callbacks use HMAC authentication.
                     auth.requestMatchers(
                             "/api/settlement/callbacks"
                     ).permitAll();
 
-                    if (publicDemo) {
+                    // OPS endpoints require the OPS role.
+                    // Includes funding, reconciliation and monitoring.
+                    auth.requestMatchers(
+                            "/api/ops/**"
+                    ).hasRole("OPS");
 
-                        // Public visitors cannot access OPS endpoints.
+                    if (publicDemo) {
+                        // Disable internal diagnostics in public demo.
                         auth.requestMatchers(
-                                "/api/ops/**",
                                 "/actuator/**"
                         ).denyAll();
-
                     } else {
-
-                        // OPS access is restricted to the OPS role.
+                        // Diagnostics available to OPS outside public demo.
                         auth.requestMatchers(
-                                "/api/ops/**",
                                 "/actuator/**"
                         ).hasRole("OPS");
                     }
 
-                    // Clients can access their own API endpoints.
+                    // Clients can access only client endpoints.
                     auth.requestMatchers(
                             "/api/client/**"
                     ).hasRole("CLIENT");
 
+                    // All other endpoints require authentication.
                     auth.anyRequest().authenticated();
                 })
                 .httpBasic(Customizer.withDefaults());

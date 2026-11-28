@@ -12,7 +12,6 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
@@ -33,27 +32,63 @@ class PublicDemoSecurityIntegrationTest {
     @Autowired
     MockMvc mvc;
 
-    @Test
-    void publicDemoBlocksOpsEndpoints() throws Exception {
-        mvc.perform(get("/api/ops/portal/overview")
-                        .with(httpBasic("ops@example.test", "TestOps2026!")))
-                .andExpect(status().isForbidden());
-    }
+
+@Test
+void publicDemoAllowsOpsFeaturesButBlocksClients() throws Exception {
+
+    // OPS peut consulter le dashboard.
+    mvc.perform(get("/api/ops/portal/overview")
+                    .with(httpBasic("ops@example.test", "TestOps2026!")))
+            .andExpect(status().isOk());
+
+    // OPS peut consulter les comptes à financer.
+    mvc.perform(get("/api/ops/demo-funding/accounts")
+                    .with(httpBasic("ops@example.test", "TestOps2026!")))
+            .andExpect(status().isOk());
+
+    // OPS peut lancer un rapprochement.
+    mvc.perform(post("/api/ops/reconciliation/runs")
+                    .with(httpBasic("ops@example.test", "TestOps2026!"))
+                    .with(csrf()))
+            .andExpect(status().isCreated());
+
+    // Un client ne peut pas accéder aux fonctions OPS.
+    mvc.perform(get("/api/ops/portal/overview")
+                    .with(httpBasic(
+                            "client.alpha@example.test", "TestAlpha2026!")))
+            .andExpect(status().isForbidden());
+}
 
     @Test
-    void publicDemoBlocksFundingEvenWithCsrf() throws Exception {
-        mvc.perform(post("/api/ops/demo-funding")
-                        .with(httpBasic("ops@example.test", "TestOps2026!"))
-                        .with(csrf())
-                        .header("Idempotency-Key",
-                                java.util.UUID.randomUUID().toString())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"accountReference":"DEMO-CLIENT-ALPHA",
-                                 "amountMinor":1000}
-                                """))
-                .andExpect(status().isForbidden());
-    }
+void publicDemoAllowsOpsFundingButNotClientFunding() throws Exception {
+    String payload = """
+            {"accountReference":"DEMO-CLIENT-ALPHA",
+             "amountMinor":1000}
+            """;
+
+    mvc.perform(post("/api/ops/demo-funding")
+                    .with(httpBasic("ops@example.test", "TestOps2026!"))
+                    .with(csrf())
+                    .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(payload))
+            .andExpect(status().isCreated());
+
+    mvc.perform(post("/api/ops/demo-funding")
+                    .with(httpBasic("client.alpha@example.test", "TestAlpha2026!"))
+                    .with(csrf())
+                    .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(payload))
+            .andExpect(status().isForbidden());
+
+    mvc.perform(post("/api/ops/demo-funding")
+                    .with(httpBasic("ops@example.test", "TestOps2026!"))
+                    .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(payload))
+            .andExpect(status().isForbidden());
+}
 
     @Test
     void clientCanStillReadOwnAccounts() throws Exception {

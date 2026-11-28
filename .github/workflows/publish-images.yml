@@ -41,6 +41,8 @@ jobs:
         with:
           context: ${{ matrix.context }}
           push: true
-          tags: ghcr.io/anouarennaciri/payrail-${{ matrix.image }}:demo
+          tags: |
+            ghcr.io/anouarennaciri/payrail-${{ matrix.image }}:demo
+            ghcr.io/anouarennaciri/payrail-${{ matrix.image }}:${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/AnouarEnnaciri/PayRail
